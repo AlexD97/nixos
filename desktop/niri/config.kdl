@@ -134,8 +134,8 @@ layout {
         // Color of the ring on the active monitor: red, green, blue, alpha.
         active-color 127 200 255 255
 
-        active-gradient from="#f98b06" to="#0674f9" angle=45
-	// active-gradient from="#f98b06" to="#0674f9" angle=45 in="oklch longer hue"
+        // Keep the transition saturated by interpolating hue instead of RGB.
+        active-gradient from="#f98b06" to="#0674f9" angle=45 in="oklch longer hue"
 
         // Color of the ring on inactive monitors: red, green, blue, alpha.
         inactive-color 80 80 80 255

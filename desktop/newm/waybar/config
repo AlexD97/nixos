@@ -32,6 +32,7 @@
         "tray",
         "custom/notification",
         "pulseaudio",
+        "backlight",
         "battery",
         "clock#date",
         "clock#time"
@@ -69,11 +70,21 @@
     },
 
     "clock#date": {
-      "interval": 10,
+      "interval": 60,
       "format": "  {:%e %b %Y}", // Icon: calendar-alt
-      "tooltip-format": "{:%e %B %Y}",
-//      "on-click": "emacsclient -c -F '((font . \"Iosevka-12:spacing=90\"))' -e '(calendar)'"
-      "on-click": "emacsclient -c -e '(calendar)'"
+      "tooltip-format": "<b>{:%A, %e. %B %Y}</b>\n\n<tt>{calendar}</tt>\n\nKlick: Termine öffnen",
+      "calendar": {
+        "mode": "month",
+        "iso8601": true,
+        "weeks-pos": "left",
+        "format": {
+          "months": "<b>{}</b>",
+          "weekdays": "<span color='#74bee9'>{}</span>",
+          "weeks": "<span color='#8993a1'>{}</span>",
+          "today": "<span color='#73c291'><b><u>{}</u></b></span>"
+        }
+      },
+      "on-click": "emacsclient -c -e '(my/calendar)'"
     },
 
     "cpu": {
@@ -114,6 +125,16 @@
             "default": ["", ""]
         },
         "on-click": "pavucontrol"
+    },
+
+    "backlight": {
+        "device": "intel_backlight",
+        "format": "",
+        "tooltip-format": "Notebook: {percent}%\nKlick: Helligkeit aller Bildschirme\nMausrad: Notebook-Helligkeit",
+        "scroll-step": 5.0,
+        "min-brightness": 5.0,
+        "on-click": "waybar-brightness",
+        "on-click-right": "waybar-brightness"
     },
 
     "custom/notification": {

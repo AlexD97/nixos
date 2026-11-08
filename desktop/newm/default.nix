@@ -2,6 +2,23 @@ input@{ config, pkgs, ... }:
 let 
   confFile = builtins.readFile ./config.py;
 
+  brightness-python = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
+  brightness-popup = pkgs.stdenvNoCC.mkDerivation {
+    pname = "waybar-brightness";
+    version = "1.0";
+    src = ./waybar/brightness;
+    nativeBuildInputs = with pkgs; [ makeWrapper wrapGAppsHook3 gobject-introspection ];
+    buildInputs = with pkgs; [ gtk3 gtk-layer-shell ];
+    installPhase = ''
+      mkdir -p "$out/bin" "$out/lib/waybar-brightness"
+      cp *.py "$out/lib/waybar-brightness/"
+      makeWrapper ${brightness-python}/bin/python3 "$out/bin/waybar-brightness" \
+        --add-flags "$out/lib/waybar-brightness/popup.py" \
+        --set WAYBAR_DDCUTIL_LIBRARY "${pkgs.ddcutil}/lib/libddcutil.so.5" \
+        --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.ddcutil pkgs.brightnessctl pkgs.niri ]}
+    '';
+  };
+
   systemd-newm = pkgs.writeShellScriptBin "systemd-newm" ''
     systemctl --user import-environment PATH
     dbus-update-activation-environment --systemd PATH
@@ -52,6 +69,7 @@ in
     systemd-newm
     debug-newm
     waybar
+    brightness-popup
     wob
     #rofi-wayland
     rofi
@@ -97,6 +115,21 @@ in
   ];
 
   home.file."wallpaper.jpg".source = ./wallpaper.jpg;
+
+  # Preload monitor discovery; clicking the icon then just shows the window.
+  systemd.user.services.waybar-brightness = {
+    Unit = {
+      Description = "Waybar brightness popup";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${brightness-popup}/bin/waybar-brightness --gapplication-service";
+      Restart = "on-failure";
+      RestartSec = 3;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   systemd.user.services.newm = {
     Unit = {

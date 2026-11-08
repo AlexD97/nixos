@@ -192,6 +192,7 @@ in
     #rnix-lsp
     nil
     nodejs
+    openjdk
     #idris2
     haskell-language-server
     cabal-install

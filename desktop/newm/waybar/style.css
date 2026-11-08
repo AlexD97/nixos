@@ -1,45 +1,14 @@
-/* =============================================================================
- *
- * Waybar configuration
- *
- * Configuration reference: https://github.com/Alexays/Waybar/wiki/Configuration
- *
- * =========================================================================== */
+/* Match the Eww palette without adding height or outer margins. */
+@define-color bar_bg rgba(23, 27, 32, 0.94);
+@define-color bar_fg #d6dce5;
+@define-color muted #8993a1;
+@define-color accent #74bee9;
+@define-color good #73c291;
+@define-color warning #f1cf8a;
+@define-color critical #e05f65;
 
-/* -----------------------------------------------------------------------------
- * Keyframes
- * -------------------------------------------------------------------------- */
-
-@keyframes blink-warning {
-    70% {
-        color: white;
-    }
-
-    to {
-        color: white;
-        background-color: orange;
-    }
-}
-
-@keyframes blink-critical {
-    70% {
-      color: white;
-    }
-
-    to {
-        color: white;
-        background-color: red;
-    }
-}
-
-
-/* -----------------------------------------------------------------------------
- * Base styles
- * -------------------------------------------------------------------------- */
-
-/* Reset all styles */
 * {
-    all: unset; /* this fixes issue #1741 */
+    all: unset;
     border: none;
     border-radius: 0;
     min-height: 0;
@@ -47,176 +16,98 @@
     padding: 0;
 }
 
-/* The whole bar */
-#waybar {
-    background: rgba(0, 0, 0, 0.3);
-    color: white;
-    font-family: SauceCodePro Nerd Font;
+window#waybar {
+    background: @bar_bg;
+    color: @bar_fg;
+    font-family: "SauceCodePro Nerd Font", monospace;
     font-size: 11px;
+    /* An inset shadow draws a separator without changing the allocation. */
+    box-shadow: inset 0 -1px rgba(116, 190, 233, 0.18);
 }
 
-/* Each module */
+/* Reducing the old 10px padding makes room for the brightness icon.
+ * No vertical padding: the configured height stays 24px. */
+#backlight,
 #battery,
 #clock,
 #cpu,
 #custom-keyboard-layout,
+#custom-notification,
+#idle_inhibitor,
 #memory,
-#mode,
 #network,
 #pulseaudio,
 #temperature,
 #tray {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding: 0 7px;
+    border-radius: 4px;
+    transition: background-color 150ms ease, color 150ms ease;
 }
 
-/* -----------------------------------------------------------------------------
- * Tooltip
- * -------------------------------------------------------------------------- */
-
-tooltip {
-  color: black;
-  background-color: white;
-  text-shadow: none;
-  border-radius: 4px;
-}
-
-tooltip * {
-  color: black;
-  text-shadow: none;
-  border-radius: 4px;
-}
-
-
-/* -----------------------------------------------------------------------------
- * Module styles
- * -------------------------------------------------------------------------- */
-
-#battery {
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-}
-
-#battery.warning {
-    color: orange;
-}
-
-#battery.critical {
-    color: red;
-}
-
-#battery.warning.discharging {
-    animation-name: blink-warning;
-    animation-duration: 3s;
-}
-
-#battery.critical.discharging {
-    animation-name: blink-critical;
-    animation-duration: 2s;
+#backlight:hover,
+#clock:hover,
+#custom-notification:hover,
+#idle_inhibitor:hover,
+#memory:hover,
+#pulseaudio:hover {
+    background-color: rgba(116, 190, 233, 0.12);
+    box-shadow: inset 0 -1px @accent;
 }
 
 #clock {
     font-weight: bold;
 }
 
-#cpu {
-  /* No styles */
-}
-
-#cpu.warning {
-    color: orange;
-}
-
-#cpu.critical {
-    color: red;
-}
-
-#memory {
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-}
-
-#memory.warning {
-    color: orange;
-}
-
-#memory.critical {
-    color: red;
-    animation-name: blink-critical;
-    animation-duration: 2s;
-}
-
-#mode {
-    background: #64727D;
-    border-top: 2px solid white;
-    /* To compensate for the top border and still have vertical centering */
-    padding-bottom: 2px;
-}
-
-#network {
-    /* No styles */
-}
-
-#network.disconnected {
-    color: orange;
-}
-
+#clock.date,
+#backlight,
 #pulseaudio {
-    /* No styles */
+    color: @accent;
 }
 
+#cpu,
+#memory,
+#temperature,
+#idle_inhibitor.deactivated,
 #pulseaudio.muted {
-    /* No styles */
+    color: @muted;
 }
 
-#custom-spotify {
-    color: rgb(102, 220, 105);
+#battery.charging,
+#battery.plugged,
+#idle_inhibitor.activated {
+    color: @good;
 }
 
-#temperature {
-    /* No styles */
+#battery.warning.discharging,
+#cpu.warning,
+#memory.warning,
+#network.disconnected {
+    color: @warning;
 }
 
+#battery.critical.discharging,
+#cpu.critical,
+#memory.critical,
 #temperature.critical {
-    color: red;
+    color: @critical;
 }
 
-#tray {
-    /* No styles */
-}
-
+tooltip,
 #tray menu {
-    background: rgba(0, 0, 0, 0.5);
-    color: white;
-    border-radius: 4px;
+    background: #21262e;
+    color: @bar_fg;
+    border: 1px solid #485263;
+    border-radius: 6px;
 }
 
-#custom-notification {
-  font-family: "NotoSansMono Nerd Font";
+tooltip label {
+    padding: 8px 10px;
 }
 
-#window {
-    font-weight: bold;
+#tray menu menuitem {
+    padding: 4px 8px;
 }
 
-#workspaces button {
-    border-top: 2px solid transparent;
-    /* To compensate for the top border and still have vertical centering */
-    padding-bottom: 2px;
-    padding-left: 10px;
-    padding-right: 10px;
-    color: #888888;
-}
-
-#workspaces button.focused {
-    border-color: #4c7899;
-    color: white;
-    background-color: #285577;
-}
-
-#workspaces button.urgent {
-    border-color: #c9545d;
-    color: #c9545d;
+#tray menu menuitem:hover {
+    background: rgba(116, 190, 233, 0.12);
 }

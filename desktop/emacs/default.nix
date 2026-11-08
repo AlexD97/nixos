@@ -75,6 +75,8 @@
       #epkgs.emacsql-sqlite
       epkgs.sqlite3
       epkgs.org-journal
+      epkgs.calfw
+      epkgs.calfw-org
       #epkgs.one-themes
       epkgs.doom-themes
       epkgs.org-ql
@@ -85,5 +87,6 @@
   services.emacs.startWithUserSession = "graphical"; # otherwise emacs doesn't start other programs in niri (has probably to do with wayland-display env var)
 
   home.file.".emacs".source = ./emacs_config;
+  home.file.".emacs.d/lisp/my-calendar.el".source = ./calendar.el;
   #home.file.".emacs".source = config.lib.file.mkOutOfStoreSymlink ./emacs_config;
 }

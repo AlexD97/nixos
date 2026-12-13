@@ -378,6 +378,12 @@
 ;; Org-reveal
 (setq org-reveal-root "file:///home/alexander/Programme/reveal.js-master")
 
+;; Rhema
+(add-to-list 'load-path "~/.local/state/rhema/desktop/share/emacs/site-lisp")
+(require 'rhema)
+(add-hook 'org-mode-hook
+          (lambda () (when (and buffer-file-name (string-prefix-p (expand-file-name "~/Dokumente/Notizen/Rhema") buffer-file-name))
+                       (rhema-notes-mode 1))))
 
 ;; YASnippet
 (use-package yasnippet
@@ -690,7 +696,7 @@
   :ensure t
   :if (display-graphic-p))
 
- (use-package dired
+(use-package dired
       :hook
       (dired-mode . dired-hide-details-mode)
       :config
@@ -698,6 +704,7 @@
       (setq dired-listing-switches "-Alh1vD --group-directories-first")
       (setq wdired-allow-to-change-permissions t)
       (setq delete-by-moving-to-trash t)
+      (setq dired-dwim-target t)
       :bind (:map dired-mode-map
 		  ("C-c o" . dired-open-file)))
 

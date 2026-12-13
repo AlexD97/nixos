@@ -45,6 +45,8 @@
           "Programmieren/Vibecoding/Rhema_Sandbox/Rhema/data/android-gradle"
           "Programmieren/Vibecoding/Rhema_Sandbox/Rhema/data/android-proof"
           "Programmieren/Vibecoding/Rhema_Sandbox/Rhema/data/*.apk"
+          # 3d Temple model
+          "Programmieren/Vibecoding/Temple_3d_Sandbox/Temple_3d/data"
         ];
         homePath = "/home/alexander";
   in {

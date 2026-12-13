@@ -295,6 +295,8 @@ in
 
     #xournalpp
 
+    blender
+    
     borgbackup
     vorta
 
@@ -304,6 +306,9 @@ in
     (pkgs.writeShellScriptBin "rhema-desktop" ''
       exec "${config.home.homeDirectory}/.local/state/rhema/desktop/bin/rhema-desktop" "$@"
     '')
+    (pkgs.writeShellScriptBin "rhema" ''
+     exec "${config.home.homeDirectory}/.local/state/rhema/desktop/bin/rhema" "$@"
+   '')
   ];
 
   # Use scripts/ship.sh to build

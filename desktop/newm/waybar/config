@@ -84,7 +84,7 @@
           "today": "<span color='#73c291'><b><u>{}</u></b></span>"
         }
       },
-      "on-click": "emacsclient -c -e '(my/calendar)'"
+      "on-click": "emacsclient -c -F '((menu-bar-lines . 0) (tool-bar-lines . 0) (vertical-scroll-bars) (my-calendar . t))' -e '(my/calendar-view)'"
     },
 
     "cpu": {

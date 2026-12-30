@@ -28,6 +28,7 @@ input {
     // Omitting settings disables them, or leaves them at their default values.
     touchpad {
         tap
+	click-method "clickfinger"
         // dwt
         natural-scroll
         // accel-speed 0.2

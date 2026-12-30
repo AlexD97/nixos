@@ -76,7 +76,7 @@
       epkgs.sqlite3
       epkgs.org-journal
       epkgs.calfw
-      epkgs.calfw-org
+      epkgs.calfw-org # reads the Org events for calendar.el
       #epkgs.one-themes
       epkgs.doom-themes
       epkgs.org-ql
@@ -88,5 +88,6 @@
 
   home.file.".emacs".source = ./emacs_config;
   home.file.".emacs.d/lisp/my-calendar.el".source = ./calendar.el;
+  home.file.".emacs.d/lisp/my-calendar-view.el".source = ./calendar-view.el;
   #home.file.".emacs".source = config.lib.file.mkOutOfStoreSymlink ./emacs_config;
 }

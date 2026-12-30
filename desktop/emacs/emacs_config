@@ -614,12 +614,13 @@
 (global-set-key (kbd "C-c <down>")  'windmove-down)
 
 ;; Other key bindings
-(autoload 'my/calendar (expand-file-name "~/.emacs.d/lisp/my-calendar.el")
-  "Open the Org month calendar." t)
-(autoload 'my/calendar-preload (expand-file-name "~/.emacs.d/lisp/my-calendar.el")
-  "Prepare the current calendar and adjacent months." t)
-(run-with-idle-timer 0.5 nil #'my/calendar-preload)
-(global-set-key (kbd "M-c") #'my/calendar)
+(autoload 'my/calendar-view (expand-file-name "~/.emacs.d/lisp/my-calendar-view.el")
+  "Open the calendar." t)
+(run-with-idle-timer 0.5 nil (lambda ()
+                               (require 'my-calendar-view
+                                        (expand-file-name "~/.emacs.d/lisp/my-calendar-view.el"))
+                               (my/calendar-preload)))
+(global-set-key (kbd "M-c") #'my/calendar-view)
 
 
 (use-package svg-tag-mode

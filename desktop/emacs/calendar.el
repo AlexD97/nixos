@@ -1,4 +1,7 @@
-;;; calendar.el --- Desktop calendar backed by Org -*- lexical-binding: t; -*-
+;;; calendar.el --- Org data for the desktop calendar -*- lexical-binding: t; -*-
+
+;; Reads, caches and edits events; calendar-view.el displays them.  Of calfw,
+;; only the conversion of Org entries and some date functions are used.
 
 (require 'calfw-org)
 (require 'async)
@@ -19,6 +22,8 @@
 (defvar my/calendar-visible-key nil)
 (defvar my/calendar-preload-timer nil)
 (defvar my/calendar-save-timer nil)
+(defvar my/calendar-redraw-hook nil
+  "Hook run when event data changed.")
 (defvar my/calendar-cache-directory
   (expand-file-name "cache/calendar-months/" user-emacs-directory))
 (defvar my/calendar-index-file
@@ -93,8 +98,7 @@
       (propertize (substring-no-properties value)
                   'cfw:org-file file
                   'cfw:org-h-beg (and file (marker-position marker))
-                  'time-of-day (get-text-property 0 'time-of-day value)
-                  'keymap calfw-org-text-keymap)))
+                  'time-of-day (get-text-property 0 'time-of-day value))))
    ((consp value)
     (cons (my/calendar-portable-data (car value))
           (my/calendar-portable-data (cdr value))))
@@ -233,9 +237,8 @@
                  (when (equal key my/calendar-visible-key)
                    (setq my/calendar-status
                          (if (eq (car result) :ok) ""
-                           (concat "  ·  Aktualisierung fehlgeschlagen: " (cadr result))))
-                   (when-let* ((buffer (get-buffer calfw-calendar-buffer-name)))
-                     (with-current-buffer buffer (calfw-refresh-calendar-buffer))))
+                           (concat "  ·  Aktualisierung fehlgeschlagen: " (cadr result)))))
+                 (run-hooks 'my/calendar-redraw-hook)
                  (my/calendar-start-next))))))))
 
 (defun my/calendar-request-data (key &optional priority)
@@ -251,9 +254,12 @@
   "Return the exact Monday-to-Sunday month grid around DATE plus OFFSET."
   (let ((month (calendar-extract-month date)) (year (calendar-extract-year date)))
     (calendar-increment-month month year offset)
-    (cons (calfw-week-begin-date (list month 1 year))
-          (calfw-week-end-date
-           (list month (calendar-last-day-of-month month year) year)))))
+    (let ((first (calendar-absolute-from-gregorian (list month 1 year)))
+          (last (calendar-absolute-from-gregorian
+                 (list month (calendar-last-day-of-month month year) year))))
+      ;; Absolute day numbers divisible by 7 are Sundays.
+      (cons (calendar-gregorian-from-absolute (- first (mod (1- first) 7)))
+            (calendar-gregorian-from-absolute (+ last (mod (- last) 7)))))))
 
 (defun my/calendar-preload (&optional date)
   "Prepare the current and adjacent months before the user opens them."
@@ -270,21 +276,6 @@
           (unless (eq saved :missing) (puthash key saved my/calendar-cache))))
       (my/calendar-request-data key))))
 
-(defun my/calendar-data (begin end)
-  "Display a cached month immediately while checking changes in the background."
-  (let* ((key (my/calendar-key begin end))
-         (data (gethash key my/calendar-cache :missing)))
-    (setq my/calendar-visible-key key)
-    (when (eq data :missing)
-      (setq data (my/calendar-month-load key))
-      (unless (eq data :missing) (puthash key data my/calendar-cache)))
-    (setq my/calendar-status (if (eq data :missing) "  ·  Termine werden geladen …" ""))
-    (my/calendar-request-data key t)
-    ;; The midpoint lies in the focused month even if its grid starts in the
-    ;; previous one. Navigating also warms the next month before another click.
-    (my/calendar-preload (calfw-date-after begin 14))
-    (unless (eq data :missing) data)))
-
 (defun my/calendar-note-save ()
   "Refresh changed Org files after saving, rather than on the next click."
   (when (derived-mode-p 'org-mode)
@@ -296,51 +287,83 @@
 (defvar-local my/calendar-selected-date nil
   "Last selected day, retained when clicking the toolbar.")
 
-(defun my/calendar-remember-date ()
-  "Remember a selected day without treating toolbar buttons as dates."
-  (when-let* ((date (get-text-property (point) 'cfw:date)))
-    (setq my/calendar-selected-date date)))
-
 (setq calendar-week-start-day 1
-      calfw-week-days-list '(1 2 3 4 5 6 0)
       calendar-day-name-array
       ["Sonntag" "Montag" "Dienstag" "Mittwoch" "Donnerstag" "Freitag" "Samstag"]
       calendar-month-name-array
       ["Januar" "Februar" "März" "April" "Mai" "Juni"
-       "Juli" "August" "September" "Oktober" "November" "Dezember"]
-      calfw-fchar-vertical-line ?│
-      calfw-fchar-horizontal-line ?─
-      calfw-fchar-junction ?┼
-      calfw-fchar-top-left-corner ?┌
-      calfw-fchar-top-right-corner ?┐
-      calfw-fchar-left-junction ?├
-      calfw-fchar-right-junction ?┤
-      calfw-fchar-top-junction ?┬)
+       "Juli" "August" "September" "Oktober" "November" "Dezember"])
 
-;; Use the active Emacs theme for colours, including light themes.
-(custom-set-faces
- '(calfw-title-face ((t (:inherit font-lock-function-name-face :height 1.3 :weight bold))))
- '(calfw-header-face ((t (:inherit mode-line :weight bold))))
- '(calfw-grid-face ((t (:inherit shadow))))
- '(calfw-default-content-face ((t (:inherit default))))
- '(calfw-day-title-face ((t (:inherit default :weight bold))))
- '(calfw-default-day-face ((t (:inherit calfw-day-title-face))))
- '(calfw-saturday-face ((t (:inherit font-lock-comment-face :weight bold))))
- '(calfw-sunday-face ((t (:inherit font-lock-comment-face :weight bold))))
- '(calfw-today-title-face ((t (:inherit highlight :weight bold))))
- '(calfw-today-face ((t (:inherit hl-line))))
- '(calfw-toolbar-face ((t (:inherit default))))
- '(calfw-toolbar-button-on-face ((t (:inherit highlight :weight bold))))
- '(calfw-toolbar-button-off-face ((t (:inherit font-lock-keyword-face)))))
+;; German holidays.  Regional ones are always shown, but only count as public
+;; holidays in the state set here.
+(defvar my/calendar-bundesland nil
+  "Abbreviation of the German state as a symbol, e.g. BY, NW or SN.
+If nil, only nationwide holidays are marked as public holidays.")
+
+(defconst my/calendar-public-holidays
+  '(("Neujahr" . t) ("Karfreitag" . t) ("Ostermontag" . t)
+    ("Tag der Arbeit" . t) ("Christi Himmelfahrt" . t) ("Pfingstmontag" . t)
+    ("Tag der Deutschen Einheit" . t)
+    ("1. Weihnachtstag" . t) ("2. Weihnachtstag" . t)
+    ("Heilige Drei Könige" BW BY ST)
+    ("Internationaler Frauentag" BE MV)
+    ("Ostersonntag" BB) ("Pfingstsonntag" BB)
+    ("Fronleichnam" BW BY HE NW RP SL)
+    ("Mariä Himmelfahrt" SL)
+    ("Weltkindertag" TH)
+    ("Reformationstag" BB HB HH MV NI SH SN ST TH)
+    ("Allerheiligen" BW BY NW RP SL)
+    ("Buß- und Bettag" SN))
+  "Public holidays with their states, or t if nationwide.")
+
+(defun my/calendar-public-holiday-p (name)
+  "Return non-nil if NAME is a public holiday in `my/calendar-bundesland'."
+  (let ((states (cdr (assoc name my/calendar-public-holidays))))
+    (or (eq states t) (memq my/calendar-bundesland states))))
+
+(setq calendar-holidays
+      '((holiday-fixed 1 1 "Neujahr")
+        (holiday-fixed 1 6 "Heilige Drei Könige")
+        (holiday-fixed 3 8 "Internationaler Frauentag")
+        (holiday-easter-etc -48 "Rosenmontag")
+        (holiday-easter-etc -46 "Aschermittwoch")
+        (holiday-easter-etc -7 "Palmsonntag")
+        (holiday-easter-etc -3 "Gründonnerstag")
+        (holiday-easter-etc -2 "Karfreitag")
+        (holiday-easter-etc 0 "Ostersonntag")
+        (holiday-easter-etc 1 "Ostermontag")
+        (holiday-float 3 0 -1 "Beginn der Sommerzeit")
+        (holiday-fixed 5 1 "Tag der Arbeit")
+        (holiday-float 5 0 2 "Muttertag")
+        (holiday-easter-etc 39 "Christi Himmelfahrt")
+        (holiday-easter-etc 49 "Pfingstsonntag")
+        (holiday-easter-etc 50 "Pfingstmontag")
+        (holiday-easter-etc 60 "Fronleichnam")
+        (holiday-fixed 8 15 "Mariä Himmelfahrt")
+        (holiday-fixed 9 20 "Weltkindertag")
+        (holiday-fixed 10 3 "Tag der Deutschen Einheit")
+        (holiday-float 10 0 1 "Erntedankfest")
+        (holiday-float 10 0 -1 "Ende der Sommerzeit")
+        (holiday-fixed 10 31 "Reformationstag")
+        (holiday-fixed 11 1 "Allerheiligen")
+        (holiday-advent -14 "Volkstrauertag")
+        (holiday-advent -11 "Buß- und Bettag")
+        (holiday-advent -7 "Ewigkeitssonntag")
+        (holiday-advent 0 "1. Advent")
+        (holiday-advent 7 "2. Advent")
+        (holiday-advent 14 "3. Advent")
+        (holiday-advent 21 "4. Advent")
+        (holiday-fixed 12 6 "Nikolaus")
+        (holiday-fixed 12 24 "Heiligabend")
+        (holiday-fixed 12 25 "1. Weihnachtstag")
+        (holiday-fixed 12 26 "2. Weihnachtstag")
+        (holiday-fixed 12 31 "Silvester")))
 
 (defun my/calendar-refresh ()
-  "Refresh an open month view after capturing an appointment."
+  "Read changed Org files again, e.g. after capturing an appointment."
   (interactive)
-  (when-let* ((buffer (get-buffer calfw-calendar-buffer-name)))
-    (cl-incf my/calendar-generation)
-    (with-current-buffer buffer
-      (when (calfw-cp-get-component)
-        (calfw-refresh-calendar-buffer)))))
+  (cl-incf my/calendar-generation)
+  (run-hooks 'my/calendar-redraw-hook))
 
 (defun my/calendar-new-event ()
   "Capture an appointment in the journal file of its final chosen date."
@@ -429,53 +452,6 @@
       (org-back-to-heading t)
       (org-show-context 'agenda)
       (org-show-entry))))
-
-(setq calfw-toolbar-buttons
-      '((("Heute" . calfw-navi-goto-today-command)
-         ("Neuer Termin" . my/calendar-new-event))
-        . (("Tag" . (:view day))
-           ("Woche" . (:view week))
-           ("Monat" . (:view month)))))
-
-(defvar my/calendar-map
-  (make-sparse-keymap)
-  "Extra commands in the month view; Org entries retain RET/click to edit.")
-(define-key my/calendar-map (kbd "c") #'my/calendar-new-event)
-(define-key my/calendar-map (kbd "g") #'my/calendar-refresh)
-(define-key my/calendar-map (kbd "SPC") #'calfw-org-open-agenda-day)
-(define-key my/calendar-map (kbd "RET") #'my/calendar-edit-event)
-(define-key my/calendar-map (kbd "<return>") #'my/calendar-edit-event)
-;; Persisted event text still contains Calfw's original command bindings.
-(define-key my/calendar-map [remap calfw-org-onclick] #'my/calendar-edit-event)
-
-(defun my/calendar-setup ()
-  "Set up the header both on first use and after reloading the configuration."
-  (setq-local header-line-format
-              '(:eval (concat "  c: Neuer Termin · RET: Termin am gewählten Tag bearbeiten · g: aktualisieren"
-                              my/calendar-status)))
-  (setq-local line-spacing 0.1)
-  (when (bound-and-true-p display-line-numbers-mode)
-    (display-line-numbers-mode -1)))
-
-;;;###autoload
-(defun my/calendar ()
-  "Show appointments from `org-agenda-files' in a month grid.
-Click an appointment or press RET on it to edit its Org source.
-Use c or the Neuer Termin button to create an appointment."
-  (interactive)
-  (let ((calfw-calendar-mode-hook
-         (cons #'my/calendar-setup calfw-calendar-mode-hook)))
-    (calfw-open-calendar-buffer
-     :contents-sources
-     (list (make-calfw-source
-            :name "Termine" :data #'my/calendar-data
-            :color (if (eq (frame-parameter nil 'background-mode) 'dark)
-                       "#74bee9" "#4078a0")))
-     :sorter #'calfw-org--schedule-sorter
-     :view 'month :custom-map my/calendar-map))
-  (my/calendar-setup)
-  (my/calendar-remember-date)
-  (add-hook 'post-command-hook #'my/calendar-remember-date nil t))
 
 (unless noninteractive
   (add-hook 'after-save-hook #'my/calendar-note-save)

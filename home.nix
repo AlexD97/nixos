@@ -316,6 +316,8 @@ in
     codex
     ollama
     grok-build
+
+    github-cli
     
     # google-antigravity
     google-chrome

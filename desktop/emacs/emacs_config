@@ -570,6 +570,10 @@
 ;(set-face-attribute 'default nil  :font "Iosevka"  :height 120)
 (setq default-frame-alist '((font . "Iosevka Nerd Font-12:spacing=90")))
 
+;; Scratch buffer in Org mode, without the default Lisp comment
+(setq initial-major-mode 'org-mode)
+(setq initial-scratch-message nil)
+
 ;; Optional additional aesthetic changes
 ;; Adapted from `sanity.el' in Elegant Emacs by Nicolas P. Rougier (rougier)
 ;; https://github.com/rougier/elegant-emacs
@@ -577,8 +581,6 @@
 ;; (setq inhibit-startup-screen t)
 ;; (setq inhibit-startup-echo-area-message t)
 ;; (setq inhibit-startup-message t)
-;; (setq initial-scratch-message nil)
-;; (setq initial-major-mode 'org-mode)
 ;; (setq-default indent-tabs-mode nil)
 ;; (setq pop-up-windows nil)
 ;; (tool-bar-mode 0) 

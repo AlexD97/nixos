@@ -19,6 +19,53 @@ let
     '';
   };
 
+  # Every entry can be chosen by its underlined first letter.
+  power-menu = pkgs.writeShellApplication {
+    name = "power-menu";
+    runtimeInputs = with pkgs; [ rofi swaylock libnotify niri ];
+    text = ''
+      menu() {
+        rofi -dmenu -markup-rows -format i -no-custom "$@" \
+          -theme-str 'window { width: 320px; } inputbar { enabled: false; }' || true
+      }
+
+      # Returns success only if "Ja" was chosen; "Nein" is preselected.
+      confirm() {
+        [ "$(printf '%s\n' '<u>N</u>ein' '<u>J</u>a' |
+          menu -mesg "$1" -kb-select-1 n -kb-select-2 j)" = 1 ]
+      }
+
+      # -f returns once the screen is locked, so nothing shows on wake-up.
+      lock_then() {
+        if swaylock -f; then
+          systemctl "$1"
+        else
+          notify-send -u critical "Abgebrochen" "Der Bildschirm konnte nicht gesperrt werden."
+        fi
+      }
+
+      choice=$(printf '%s\n' \
+        '󰌾  <u>S</u>perren' \
+        '󰍹  <u>M</u>onitore aus' \
+        '󰒲  <u>B</u>ereitschaft' \
+        '󰜗  <u>R</u>uhezustand' \
+        '󰜉  <u>N</u>eustart' \
+        '󰐥  <u>A</u>usschalten' |
+        menu -u 4,5 \
+          -kb-select-1 s -kb-select-2 m -kb-select-3 b \
+          -kb-select-4 r -kb-select-5 n -kb-select-6 a)
+
+      case "$choice" in
+        0) swaylock -f ;;
+        1) niri msg action power-off-monitors ;;
+        2) lock_then suspend ;;
+        3) lock_then hibernate ;;
+        4) if confirm "Wirklich neu starten?"; then systemctl reboot; fi ;;
+        5) if confirm "Wirklich ausschalten?"; then systemctl poweroff; fi ;;
+      esac
+    '';
+  };
+
   systemd-newm = pkgs.writeShellScriptBin "systemd-newm" ''
     systemctl --user import-environment PATH
     dbus-update-activation-environment --systemd PATH
@@ -70,6 +117,7 @@ in
     debug-newm
     waybar
     brightness-popup
+    power-menu
     wob
     #rofi-wayland
     rofi

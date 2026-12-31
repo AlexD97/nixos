@@ -357,7 +357,8 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+Return { spawn "emacsclient" "-c" "-a" "'emacs'"; }
     Mod+T { spawn "alacritty"; }
-    Mod+R { spawn "rofi" "-show" "run"; }
+    Mod+R { spawn "rofi" "-show" "combi" "-show-icons"; }
+    Mod+P { spawn "power-menu"; }
     Mod+B { spawn "firefox"; }
     Mod+Alt+L { spawn "swaylock"; }
     Mod+G { spawn "emacsclient" "--eval" "(emacs-everywhere)"; }
@@ -374,7 +375,7 @@ binds {
     XF86MonBrightnessUp { spawn "brightnessctl" "set" "+5%"; }
     XF86MonBrightnessDown { spawn "brightnessctl" "set" "5%-"; }
 
-    Mod+Alt+C { spawn "bash" "-c" "cliphist list | rofi -dmenu | cliphist decode | wl-copy"; }
+    Mod+Alt+C { spawn "bash" "-c" "cliphist list | rofi -dmenu -p Zwischenablage | cliphist decode | wl-copy"; }
 
     Mod+Q { close-window; }
 

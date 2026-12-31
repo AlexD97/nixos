@@ -1,4 +1,102 @@
-@theme "arthur"
+configuration {
+    modes: "combi,drun,run";
+    combi-modes: "drun,run"; /* apps first, then every command in PATH */
+    combi-hide-mode-prefix: true;
+    display-combi: "Start";
+    display-run: "Befehl";
+    icon-theme: "breeze-dark";
+}
+
+/* Drop rofi's built-in theme, it would colour the rows */
+@theme "/dev/null"
+
+/* Same palette as waybar/style.css */
 * {
+    bg:       #171b20f5;
+    bg-alt:   #21262e;
+    fg:       #d6dce5;
+    muted:    #8993a1;
+    accent:   #74bee9;
+    tint:     #74bee92e;
+    line:     #485263;
+    critical: #e05f65;
+
     font: "SauceCodePro Nerd Font 12";
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 640px;
+    background-color: @bg;
+    border: 1px;
+    border-color: @line;
+    border-radius: 8px;
+}
+
+mainbox {
+    padding: 12px;
+    spacing: 10px;
+    children: [ inputbar, message, listview ];
+}
+
+inputbar {
+    padding: 8px 12px;
+    spacing: 12px;
+    background-color: @bg-alt;
+    border-radius: 6px;
+    children: [ prompt, entry, num-filtered-rows ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    cursor: text;
+}
+
+num-filtered-rows {
+    expand: false;
+    text-color: @muted;
+}
+
+message {
+    padding: 4px 12px;
+}
+
+listview {
+    lines: 10;
+    fixed-height: false;
+    spacing: 2px;
+    scrollbar: false;
+}
+
+element {
+    padding: 6px 12px;
+    spacing: 10px;
+    border-radius: 6px;
+}
+
+element selected {
+    background-color: @tint;
+}
+
+element-icon {
+    size: 1.3em;
+    vertical-align: 0.5;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color: inherit;
+    highlight: bold #74bee9;
+}
+
+element selected.normal, element selected.active {
+    text-color: @accent;
+}
+
+element normal.urgent, element alternate.urgent, element selected.urgent {
+    text-color: @critical;
 }

@@ -17,7 +17,7 @@ configuration {
     fg:       #d6dce5;
     muted:    #8993a1;
     accent:   #74bee9;
-    tint:     #74bee92e;
+    selection: #74bee92e; /* not "tint": rofi would recolour all icons */
     line:     #485263;
     critical: #e05f65;
 
@@ -79,7 +79,7 @@ element {
 }
 
 element selected {
-    background-color: @tint;
+    background-color: @selection;
 }
 
 element-icon {

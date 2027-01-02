@@ -45,10 +45,10 @@ let
       }
 
       choice=$(printf '%s\n' \
-        '󰌾  <u>S</u>perren' \
-        '󰍹  <u>M</u>onitore aus' \
-        '󰒲  <u>B</u>ereitschaft' \
-        '󰜗  <u>R</u>uhezustand' \
+        '<span color="#73c291">󰌾</span>  <u>S</u>perren' \
+        '<span color="#74bee9">󰍹</span>  <u>M</u>onitore aus' \
+        '<span color="#f1cf8a">󰒲</span>  <u>B</u>ereitschaft' \
+        '<span color="#74bee9">󰜗</span>  <u>R</u>uhezustand' \
         '󰜉  <u>N</u>eustart' \
         '󰐥  <u>A</u>usschalten' |
         menu -u 4,5 \
@@ -163,6 +163,22 @@ in
   ];
 
   home.file."wallpaper.jpg".source = ./wallpaper.jpg;
+
+  # Idling only turns the monitors off; the screen is locked before sleep, which
+  # includes closing the lid (unless external monitors are connected).
+  # The eye in waybar (idle_inhibitor) suppresses the timeout, not the lock.
+  services.swayidle = {
+    enable = true;
+    timeouts = [
+      {
+        timeout = 30 * 60;
+        command = "${pkgs.niri}/bin/niri msg action power-off-monitors";
+        resumeCommand = "${pkgs.niri}/bin/niri msg action power-on-monitors";
+      }
+    ];
+    # Fails harmlessly if the power menu has already locked the screen.
+    events.before-sleep = "${pkgs.swaylock}/bin/swaylock -f";
+  };
 
   # Preload monitor discovery; clicking the icon then just shows the window.
   systemd.user.services.waybar-brightness = {
